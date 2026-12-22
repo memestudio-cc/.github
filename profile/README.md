@@ -13,6 +13,8 @@ Our development runs as a multi-agent fleet with hard quality gates:
 - Design-compliance review before merge
 - Three-platform CI (Windows / macOS / Linux), all green since 2026-12-20
 
+- Benchmark testbed: [BENCHMARK.md](https://github.com/memestudio-cc/.github/blob/main/BENCHMARK.md)
+
 ## Contact
 
 - Website: https://memestudio.cc
