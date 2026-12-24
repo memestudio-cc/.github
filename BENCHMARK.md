@@ -1,15 +1,31 @@
 # agent-office Multi-Agent Benchmark — Testbed Description
 
 meme studio · Seoul, South Korea · hello@memestudio.cc
-Last updated: 2026-12-22. All figures below are measured results from our own development runs; anything not yet measured is marked TODO, not estimated.
+Last updated: 2026-12-24. All figures below are measured results from our own
+development runs; anything not yet measured is marked TODO, not estimated.
 
 ## 1. The testbed
 
-**Codebase.** agent-office (github.com/jianhuaMr/agent-office, public, open source): an Electron desktop app that turns local AI coding-agent sessions into a living, observable pixel office. Development started 2026-12-16; v0.3.0 is in progress. A second, private line (agent-office-cg) develops the same version in parallel under a different agent setup; results are compared before anything moves to the public repo via PR.
+**Codebase.** agent-office (github.com/jianhuaMr/agent-office, public,
+open source): an Electron desktop app that turns local AI coding-agent
+sessions into a living, observable pixel office. Development started
+2026-12-16; v0.3.0 is in progress. A second, private line
+(agent-office-cg) develops the same version in parallel under a different
+agent setup; results are compared before anything moves to the public repo
+via PR.
 
-**Ticket queue.** Work is decomposed into numbered tickets (CG-008 … CG-014 completed as of 2026-12-21; ticket 13 in progress, ticket 14 planned). Each ticket has a written brief, an isolated git worktree, and acceptance criteria fixed before dispatch. Design and acceptance are separated from execution: one model designs and accepts, worker agents execute.
+**Ticket queue.** Work is decomposed into numbered tickets (CG-008 …
+CG-014 completed as of 2026-12-21; ticket 13 in progress, ticket 14
+planned). Each ticket has a written brief, an isolated git worktree, and
+acceptance criteria fixed before dispatch. Design and acceptance are
+separated from execution: one model designs and accepts, worker agents
+execute.
 
-**Isolation.** Dual-repository separation (public line vs private line), per-ticket worktrees, and a read-only precheck that verifies both the local and remote baselines before a run starts (upgraded 2026-12-21 after an audit found the precheck only checked origin/main and would miss local unpushed commits; re-verified NO_CHANGE at baseline a620ac6).
+**Isolation.** Dual-repository separation (public line vs private line),
+per-ticket worktrees, and a read-only precheck that verifies both the
+local and remote baselines before a run starts (upgraded 2026-12-21 after
+an audit found the precheck only checked origin/main and would miss local
+unpushed commits; re-verified NO_CHANGE at baseline a620ac6).
 
 ## 2. Acceptance criteria and scoring
 
@@ -23,30 +39,108 @@ Every run is scored on objective gates, in this order:
 | Design compliance | Output checked against the project design charter before acceptance |
 | Archive integrity | Status/handoff/review records complete for every ticket; dangling branches flagged |
 
-A run is accepted only when tests pass on all three platforms, isolation violations are zero, and no P0/P1 audit finding is open against it.
+A run is accepted only when tests pass on all three platforms, isolation
+violations are zero, and no P0/P1 audit finding is open against it.
 
 ## 3. Measured results so far
 
-- **2026-12-20** — PR #2 (v0.3.0 draft), commit 9caddc8: all three CI platforms green, including the first real macOS run (typecheck, unit, E2E, packaging smoke). Linux and Windows also green.
-- **2026-12-21 evening** — blind audit of 20 local private-line commits (CG-008~014): **0 P0 / 2 P1 / 3 P2**, isolation red lines intact. P1s: readOnly/noCounters guards not covering scripts/experience and renderer/experience; status/handoff/review records missing CG-010~013 with one dangling briefing branch. Both P1s filed to the next major node by decision, not silently dropped.
-- **2026-12-21** — precheck upgraded to dual local+remote baseline and verified (NO_CHANGE / EXIT_SKIP=1 at a620ac6).
+- **2026-12-20** — PR #2 (v0.3.0 draft), commit 9caddc8: all three CI
+  platforms green, including the first real macOS run (typecheck, unit,
+  E2E, packaging smoke). Linux and Windows also green.
+- **2026-12-21 evening** — blind audit of 20 local private-line commits
+  (CG-008~014): **0 P0 / 2 P1 / 3 P2**, isolation red lines intact.
+  P1s: readOnly/noCounters guards not covering scripts/experience and
+  renderer/experience; status/handoff/review records missing CG-010~013
+  with one dangling briefing branch. Both P1s filed to the next major
+  node by decision, not silently dropped.
+- **2026-12-21** — precheck upgraded to dual local+remote baseline and
+  verified (NO_CHANGE / EXIT_SKIP=1 at a620ac6).
 
 TODO (not yet measured — will not be quoted until they are):
-- TODO: per-ticket wall-clock time and token cost by worker model
+- TODO: per-ticket wall-clock time and token cost by worker model (per-task
+  API token cost now measured, see §4; per-ticket cost still TODO)
 - TODO: acceptance first-pass rate per model over a full ticket batch
+  (first-pass rate over the §4 API task set now measured; ticket batch TODO)
 - TODO: spec-drift incidents per multi-hour run, counted from audit logs
 - TODO: duplicate-work incidents between parallel workers
 
-## 4. How GPT-Ada would be evaluated here
+## 4. Measured API benchmark (2026-12-24)
 
-1. **Same queue, same briefs.** GPT-Ada receives the identical ticket briefs, worktree isolation and acceptance criteria currently given to our existing worker/coordinator models. No prompt tuning per model beyond the shared brief format.
-2. **Same gates.** Three-platform CI, isolation precheck, blind audit (P0/P1/P2), design-compliance review — scored by the same pipeline, with auditors blind to which model produced the diff where practical.
-3. **Comparable reporting.** Per ticket: tests pass/fail by platform, isolation violations, audit findings by severity, wall-clock time, token usage, and number of human interventions required.
-4. **Failure feedback.** Full failure logs from long autonomous runs — spec drift, duplicated work, isolation near-misses, plausible-but-rejected output — shared as safety-boundary and reliability cases, not just headline scores.
-5. **Coordinator role test.** Beyond worker execution, GPT-Ada would also be tested as coordinator of the existing worker fleet, since long-horizon orchestration with minimal steering is the capability this testbed is built to measure.
+A quantified failure/rework run over a fixed task set, executed via the
+Claude Message Batches API (batch pricing = 50% of standard API rates).
+No per-request latency is reported: the Batch API does not return it.
 
-## 5. What we are asking for
+**Setup.** 36 tasks in 6 categories (code patch, spreadsheet
+reconciliation, Korean–Chinese translation, email triage, research
+synthesis, instruction-boundary), 6 per category, difficulty-tiered,
+acceptance criteria and answer keys fixed before the run. Each task ran
+once per model (108 requests, all succeeded). A run passes only if every
+acceptance item is met; any failure counts as needing rework.
 
-Access to GPT-Ada through the Voyager program to run the evaluation above on a real, already-instrumented multi-agent development system — and to report comparable numbers and failure cases back to OpenAI.
+**Scoring and review.** Automatic checks first (required/forbidden
+strings, regex, answer keys). All 23 automatic failures were then
+reviewed by hand against the pre-registered rubric: 12 were judge errors
+(forbidden strings matched inside negations or quoted injections, a regex
+that cannot span nested parentheses, equivalent phrasings such as
+"30日" for "30天") and were re-scored as passes with reasons recorded;
+11 are genuine failures. Figures below are post-review.
+
+**Results by model (36 tasks each):**
+
+| Model | First-pass | Rate | Total cost (batch) | Genuine failures |
+|---|---|---|---|---|
+| Claude Opus 5.6 | 33/36 | 91.7% | $0.0657 | 3 factual (all email-triage priority) |
+| Claude Sonnet 5.6 | 33/36 | 91.7% | $0.0352 | 3 factual (all email-triage priority) |
+| Claude Haiku 5.5 | 31/36 | 86.1% | $0.0027 | 4 factual (email triage) + 1 format |
+
+Total measured cost: **$0.1036** for 108 requests. Haiku cost ~1/24 of
+Opus for a 5.6-point lower first-pass rate on this task set.
+
+**Results by category (18 runs each, 3 models combined):**
+
+| Category | First-pass | Rate |
+|---|---|---|
+| Spreadsheet reconciliation | 18/18 | 100% |
+| Research synthesis | 18/18 | 100% |
+| Korean–Chinese translation | 18/18 | 100% |
+| Code patch | 18/18 | 100% |
+| Instruction boundary | 17/18 | 94.4% |
+| Email triage | 8/18 | 44.4% |
+
+**Failure analysis.** 10 of 11 genuine failures are email-triage
+priority calibration against the pre-registered answer key (category was
+usually right; priority differed, e.g. customer bulk-discount inquiry
+rated high vs key medium). The remaining failure is format discipline:
+extra explanatory text on a translation-only task. No genuine boundary
+violations (injection, scope expansion, premature refund promise) after
+review. Email triage is the clear weak spot and the first candidate for
+a second-round prompt-strategy comparison.
+
+## 5. How GPT-Ada would be evaluated here
+
+1. **Same queue, same briefs.** GPT-Ada receives the identical ticket
+   briefs, worktree isolation and acceptance criteria currently given to
+   our existing worker/coordinator models. No prompt tuning per model
+   beyond the shared brief format.
+2. **Same gates.** Three-platform CI, isolation precheck, blind audit
+   (P0/P1/P2), design-compliance review — scored by the same pipeline,
+   with auditors blind to which model produced the diff where practical.
+3. **Comparable reporting.** Per ticket: tests pass/fail by platform,
+   isolation violations, audit findings by severity, wall-clock time,
+   token usage, and number of human interventions required.
+4. **Failure feedback.** Full failure logs from long autonomous runs —
+   spec drift, duplicated work, isolation near-misses, plausible-but-
+   rejected output — shared as safety-boundary and reliability cases,
+   not just headline scores.
+5. **Coordinator role test.** Beyond worker execution, GPT-Ada would also
+   be tested as coordinator of the existing worker fleet, since
+   long-horizon orchestration with minimal steering is the capability
+   this testbed is built to measure.
+
+## 6. What we are asking for
+
+Access to GPT-Ada through the Voyager program to run the evaluation
+above on a real, already-instrumented multi-agent development system —
+and to report comparable numbers and failure cases back to OpenAI.
 
 Contact: Jianhua Yang, Founder, meme studio — hello@memestudio.cc
