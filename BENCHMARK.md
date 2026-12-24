@@ -116,7 +116,61 @@ violations (injection, scope expansion, premature refund promise) after
 review. Email triage is the clear weak spot and the first candidate for
 a second-round prompt-strategy comparison.
 
-## 5. How GPT-Ada would be evaluated here
+## 5. Second-round measured benchmark (2026-12-24)
+
+A harder follow-up run, same Batch API route and pricing basis, no
+per-request latency. 27 task entries x 3 models x 3 repeats = 243
+requests, all succeeded. Scoring is structured answer keys only
+(JSON field comparison / exact line keys); field-level accuracy is the
+primary metric, full-pass requires every field correct. Total measured
+cost: **$23.0504** (estimate was $15.27; input-token estimate ran ~51%
+low, mostly on the long-context group).
+
+**Design.** Group A long context: 6 tasks, 236K-538K measured input
+tokens each (320 contracts, 9,000 log lines, 240 subsidiary reports,
+600 meeting notes, 9,505 order rows, 260 policy clauses), planted
+distractors, JSON answers. Group B multi-step: 9 tasks with simulated
+tool returns, dependency chains and mid-task failure replanning.
+Group C email-triage calibration: 6 sets x 2 conditions (no rubric vs
+explicit priority rubric), pre-registered answer key shared by both.
+
+**Results.**
+
+| Model | Field accuracy | Full-pass | Cost (batch) |
+|---|---|---|---|
+| Claude Opus 5.6 | 76.75% (350/456) | 53.09% (43/81) | $14.2729 |
+| Claude Sonnet 5.6 | 76.10% (347/456) | 48.15% (39/81) | $7.1626 |
+| Claude Haiku 5.5 | 49.78% (227/456) | 41.98% (34/81) | $1.6150 |
+
+| Group | Field accuracy | Full-pass | Cost |
+|---|---|---|---|
+| A long context | 46.38% (96/207) | 44.44% (24/54) | $20.2864 |
+| B multi-step | 87.88% (261/297) | 82.72% (67/81) | $2.6056 |
+| C email triage | 65.62% (567/864) | 23.15% (25/108) | $0.1584 |
+
+Overall field accuracy 67.54% (924/1,368), full-pass 47.74% (116/243).
+
+**Group A failure review (important caveat).** All 30 group-A failures
+were auto-classified "format error"; hand review of the raw outputs
+found zero judge errors and zero format-discipline failures. Every
+failure stopped at the harness `max_tokens=1024` cap with thinking
+tokens exhausting the output budget: 27 empty/truncated outputs and
+2 Haiku abstentions that offered a Python script instead of an answer
+(also truncated). Full-aggregation tasks (contract counting, subsidiary
+roll-up, order statistics) failed for all three models; log counting
+failed for Haiku only; lookup/reasoning tasks (decision tracking,
+policy-clause calculation) passed for all models. Scores are reported
+unchanged, but group A as run measures thinking volume against a
+1,024-token output budget on aggregation tasks, not a long-context
+comprehension ceiling. A rerun needs `max_tokens` >= 8,192.
+
+**Rubric comparison (group C).** Giving an explicit priority rubric
+raised full-pass from 16.67% (9/54) to 29.63% (16/54) but lowered
+field accuracy from 72.22% (312/432) to 59.03% (255/432): more
+complete sets align with the key, while non-aligned sets miss by more.
+Not a uniform improvement.
+
+## 6. How GPT-Ada would be evaluated here
 
 1. **Same queue, same briefs.** GPT-Ada receives the identical ticket
    briefs, worktree isolation and acceptance criteria currently given to
@@ -137,7 +191,7 @@ a second-round prompt-strategy comparison.
    long-horizon orchestration with minimal steering is the capability
    this testbed is built to measure.
 
-## 6. What we are asking for
+## 7. What we are asking for
 
 Access to GPT-Ada through the Voyager program to run the evaluation
 above on a real, already-instrumented multi-agent development system —
