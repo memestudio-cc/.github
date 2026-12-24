@@ -164,6 +164,28 @@ unchanged, but group A as run measures thinking volume against a
 1,024-token output budget on aggregation tasks, not a long-context
 comprehension ceiling. A rerun needs `max_tokens` >= 8,192.
 
+**Group A rerun (`max_tokens=8192`, 2026-12-24).** The same 6 tasks x
+3 models x 3 repeats (54 requests, all succeeded) were rerun with the
+output budget raised to 8,192; nothing else changed.
+
+| Group A | Field accuracy | Full-pass | Cost (batch) |
+|---|---|---|---|
+| Original (`max_tokens=1024`) | 46.38% (96/207) | 44.44% (24/54) | $20.2864 |
+| Rerun (`max_tokens=8192`) | **85.51% (177/207)** | **77.78% (42/54)** | $20.7476 |
+
+| Model (rerun) | Field accuracy | Full-pass | Cost (batch) |
+|---|---|---|---|
+| Claude Opus 5.6 | 100% (69/69) | 18/18 | $12.7552 |
+| Claude Sonnet 5.6 | 86.96% (60/69) | 14/18 | $6.3910 |
+| Claude Haiku 5.5 | 69.57% (48/69) | 10/18 | $1.6014 |
+
+Remaining rerun failures: 12 (6 factual, 6 format), no longer
+truncation-dominated. Conclusion: long-context comprehension on this
+task set was not the limiting factor; the original group-A failures
+were output-budget truncation in our harness. The original capped
+figures above are kept as measured, with this rerun as the corrected
+group-A reading.
+
 **Rubric comparison (group C).** Giving an explicit priority rubric
 raised full-pass from 16.67% (9/54) to 29.63% (16/54) but lowered
 field accuracy from 72.22% (312/432) to 59.03% (255/432): more
